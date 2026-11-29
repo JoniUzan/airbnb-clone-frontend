@@ -26,3 +26,5 @@ node_modules
 .env
 
 googleApiKey.ts
+# Build output (contains inlined VITE_* env values such as API keys)
+dist
