@@ -6,10 +6,10 @@ import { useAuth } from "@/providers/user.context";
 import { Avatar } from "@radix-ui/react-avatar";
 import { ArrowUp, CircleAlert, Loader } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import io from "socket.io-client"; // Import Socket.IO client
 
-const BASE_URL = import.meta.env.VITE_BACKEND_BASE_URL;
-const socket = io(BASE_URL); // Replace with your server URL
+// The backend runs on Vercel (serverless), which can't keep WebSocket
+// connections open, so new messages are fetched by polling instead.
+const POLL_INTERVAL_MS = 3000;
 
 export interface ChatMessage {
   _id: string;
@@ -41,17 +41,20 @@ function ChatRoomPage() {
     data: RoomChat,
     isLoading,
     isError,
+    refetch,
   } = useQuery<ChatRoom>({
     queryKey: ["chatroom", roomId],
     queryFn: () => getChatHistory(roomId),
     enabled: !!roomId,
     retry: 2,
+    refetchInterval: POLL_INTERVAL_MS,
   });
 
   const mutation = useMutation({
     mutationFn: () => sendMessage(roomId, senderId, message),
     onSuccess: () => {
       setMessage(""); // Clear input field after sending
+      refetch(); // Show the new message right away
     },
     onError: (error: unknown) => {
       console.error("Error sending message:", error);
@@ -65,19 +68,6 @@ function ChatRoomPage() {
   }, [RoomChat]);
 
   useEffect(() => {
-    socket.emit("joinRoom", roomId);
-
-    socket.on("message", (newMessage: ChatMessage) => {
-      setMessages((prevMessages) => [...prevMessages, newMessage]);
-    });
-
-    return () => {
-      socket.off("message");
-      socket.emit("leaveRoom", roomId);
-    };
-  }, [roomId]);
-
-  useEffect(() => {
     if (chatEndRef.current) {
       chatEndRef.current.scrollIntoView({ behavior: "instant" });
     }
@@ -87,11 +77,6 @@ function ChatRoomPage() {
     event.preventDefault();
     if (message.trim()) {
       mutation.mutate();
-      socket.emit("sendMessage", {
-        roomId,
-        senderId,
-        message,
-      });
     }
   };
 

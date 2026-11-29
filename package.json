@@ -57,7 +57,6 @@
     "react-scroll": "^1.9.0",
     "react-select": "^5.8.0",
     "react-select-country-list": "^2.2.3",
-    "socket.io-client": "^4.7.5",
     "tailwind-merge": "^2.5.2",
     "tailwindcss-animate": "^1.0.7",
     "use-places-autocomplete": "^4.0.1"
